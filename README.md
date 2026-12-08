@@ -1,15 +1,18 @@
-# EcoTermo-REE — Control SCADA Autónomo de Termo Eléctrico con Precios PVPC
+# EcoTermo-REE — Control Inteligente de Termo Eléctrico Residencial
 
-Sistema de control y supervisión industrial (SCADA) que optimiza el calentamiento de un termo eléctrico consultando en tiempo real los precios horarios del mercado regulado español (**Red Eléctrica de España - `apidatos.ree.es`**).
+Sistema domótico de gestión energética para el hogar que optimiza el calentamiento de un termo eléctrico de agua caliente sanitaria (ACS), aprovechando automáticamente las horas más baratas del día según la tarifa regulada española (**PVPC 2.0TD** de **Red Eléctrica de España**).
 
-## Arquitectura del Sistema
-* **Broker MQTT (Mosquitto 2):** Comunicación autenticada entre sensores/actuadores y el controlador.
-* **Motor Lógico (Node-RED):** Descarga diaria de precios PVPC 2.0TD, selección automática de las horas más económicas y máquina de estados con prioridad de seguridad.
-* **SCADA / HMI (FUXA):** Panel de operador con medidor térmico en tiempo real, precio horario actual, selector **Auto / Manual**, mando **Start / Stop**, **Parada de Emergencia** y gráfica de tendencia.
-* **Simulador Térmico (Python):** Emulación física del depósito de agua, resistencia calefactora (2000 W) y protecciones locales.
+## Características Principales (Etapa 1 — Uso Residencial)
+* **Ahorro Automático en Factura:** Consulta diariamente los precios horarios reales desde `apidatos.ree.es` y programa el calentamiento únicamente en las horas más económicas del día.
+* **Panel de Control Visual (FUXA HMI):** Interfaz intuitiva para móvil u ordenador con temperatura del agua en tiempo real, precio actual en €/kWh, selector **Auto / Manual**, encendido manual (**Start / Stop**), corte de seguridad (**Emergency Stop**) y gráfica de evolución térmica.
+* **Controlador Lógico (Node-RED):** Gestiona los horarios valle, la temperatura consigna y las protecciones de seguridad.
+* **Comunicación Segura (Mosquitto MQTT):** Mensajería autenticada entre el nodo del termo y el panel de control.
+* **Simulador Térmico Integrado (Python):** Permite probar toda la lógica y la interfaz en la nube antes de conectar el hardware físico en casa (ESP32).
 
-## Arranque rápido (1 comando)
-```bash
-./start.sh
-```
-Luego abre el puerto **`1881`** en tu navegador para acceder al panel SCADA.
+## Cómo probarlo en 1 minuto (GitHub Codespaces o Docker local)
+1. Abre este repositorio en **GitHub Codespaces** (o clónalo en un equipo con Docker).
+2. Ejecuta el script de arranque automático en la terminal:
+   ```bash
+   ./start.sh
+   ```
+3. Abre el puerto **`1881`** en tu navegador para interactuar con el panel de control del termo.
