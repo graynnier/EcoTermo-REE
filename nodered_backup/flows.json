@@ -1,0 +1,231 @@
+[
+  {
+    "id": "tab_ree",
+    "type": "tab",
+    "label": "Motor EcoTermo REE",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "mqtt_ecotermo",
+    "type": "mqtt-broker",
+    "name": "Broker EcoTermo Seguro",
+    "broker": "broker_mqtt",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "inj_ree",
+    "type": "inject",
+    "z": "tab_ree",
+    "name": "Consultar REE (Cada Hora)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "3600",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "3",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 170,
+    "y": 100,
+    "wires": [
+      [
+        "fn_url_ree"
+      ]
+    ]
+  },
+  {
+    "id": "fn_url_ree",
+    "type": "function",
+    "z": "tab_ree",
+    "name": "Construir URL apidatos.ree.es",
+    "func": "const hoy = new Date();\nconst yyyy = hoy.getFullYear();\nconst mm = String(hoy.getMonth() + 1).padStart(2, '0');\nconst dd = String(hoy.getDate()).padStart(2, '0');\nconst fecha = `${yyyy}-${mm}-${dd}`;\nconst base = 'https://' + 'apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real';\nmsg.url = `${base}?start_date=${fecha}T00:00&end_date=${fecha}T23:59&time_trunc=hour`;\nmsg.headers = { 'Accept': 'application/json', 'User-Agent': 'EcoTermo-SCADA/1.0' };\nreturn msg;",
+    "outputs": 1,
+    "x": 450,
+    "y": 100,
+    "wires": [
+      [
+        "http_ree"
+      ]
+    ]
+  },
+  {
+    "id": "http_ree",
+    "type": "http request",
+    "z": "tab_ree",
+    "name": "GET Red Electrica",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 700,
+    "y": 100,
+    "wires": [
+      [
+        "fn_parse_ree"
+      ]
+    ]
+  },
+  {
+    "id": "fn_parse_ree",
+    "type": "function",
+    "z": "tab_ree",
+    "name": "Calcular Horas Baratas",
+    "func": "try {\n    const included = msg.payload.included || [];\n    const pvpc = included.find(item => item.id === '1001') || included[0];\n    const valores = pvpc.attributes.values;\n    const precios = valores.map(v => ({\n        hora: new Date(v.datetime).getHours(),\n        datetime: v.datetime,\n        precio_kwh: +(v.value / 1000).toFixed(4)\n    }));\n    const horasObjetivo = flow.get('horas_baratas_n') || 4;\n    const ordenados = [...precios].sort((a, b) => a.precio_kwh - b.precio_kwh);\n    const mejoresHoras = ordenados.slice(0, horasObjetivo).map(x => x.hora);\n    flow.set('precios_hoy', precios);\n    flow.set('mejores_horas', mejoresHoras);\n    msg.payload = {\n        total_horas: precios.length,\n        horas_seleccionadas: mejoresHoras.sort((a,b)=>a-b),\n        precio_min_kwh: ordenados[0].precio_kwh,\n        precio_max_kwh: ordenados[ordenados.length - 1].precio_kwh\n    };\n    return msg;\n} catch (e) {\n    node.error('Error JSON REE: ' + e.message);\n    return null;\n}",
+    "outputs": 1,
+    "x": 940,
+    "y": 100,
+    "wires": [
+      [
+        "dbg_ree"
+      ]
+    ]
+  },
+  {
+    "id": "dbg_ree",
+    "type": "debug",
+    "z": "tab_ree",
+    "name": "Precios REE Hoy",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1170,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "mqtt_in_termo",
+    "type": "mqtt in",
+    "z": "tab_ree",
+    "name": "Telemetria Termo",
+    "topic": "ecotermo/termo01/telemetria",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "mqtt_ecotermo",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 240,
+    "wires": [
+      [
+        "fn_control"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt_in_hmi",
+    "type": "mqtt in",
+    "z": "tab_ree",
+    "name": "Comandos Operador (FUXA)",
+    "topic": "ecotermo/termo01/hmi_cmd",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "mqtt_ecotermo",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 170,
+    "y": 320,
+    "wires": [
+      [
+        "fn_hmi_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "fn_hmi_cmd",
+    "type": "function",
+    "z": "tab_ree",
+    "name": "Actualizar Consignas Operador",
+    "func": "const cmd = msg.payload;\nif (cmd.toggle_modo === true) {\n    const actual = flow.get('modo_operacion') ?? 2;\n    flow.set('modo_operacion', actual === 2 ? 1 : 2);\n}\nif (cmd.toggle_manual === true) {\n    const actual = flow.get('manual_on') ?? false;\n    flow.set('manual_on', !actual);\n}\nif (cmd.toggle_emergencia === true) {\n    const actual = flow.get('paro_hmi') ?? false;\n    flow.set('paro_hmi', !actual);\n    if (actual === true) {\n        return { payload: { paro_fisico: false } };\n    }\n}\nif (cmd.modo !== undefined) flow.set('modo_operacion', Number(cmd.modo));\nif (cmd.manual_on !== undefined) flow.set('manual_on', Boolean(cmd.manual_on));\nif (cmd.paro_hmi !== undefined) flow.set('paro_hmi', Boolean(cmd.paro_hmi));\nif (cmd.rearme === true) {\n    flow.set('paro_hmi', false);\n    return { payload: { paro_fisico: false } };\n}\nreturn null;",
+    "outputs": 1,
+    "x": 450,
+    "y": 320,
+    "wires": [
+      [
+        "mqtt_out_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "fn_control",
+    "type": "function",
+    "z": "tab_ree",
+    "name": "Maquina de Estados y Seguridad",
+    "func": "const tel = msg.payload;\nconst modo = flow.get('modo_operacion') ?? 2; // 1=MANUAL, 2=AUTO\nconst manualOn = flow.get('manual_on') ?? false;\nconst paroHMI = flow.get('paro_hmi') ?? false;\nconst paroFisico = Boolean(tel.paro_fisico);\nconst consigna = flow.get('temp_consigna') ?? 55.0;\n\nconst precios = flow.get('precios_hoy') || [];\nconst mejoresHoras = flow.get('mejores_horas') || [];\nconst horaActual = new Date().getHours();\nconst infoHora = precios.find(p => p.hora === horaActual) || { precio_kwh: 0 };\nconst esHoraBarata = mejoresHoras.includes(horaActual);\n\nlet encender = false;\nlet motivo = 'ESPERA';\n\nif (paroFisico || paroHMI) {\n    encender = false;\n    motivo = paroFisico ? 'EMERGENCIA_FISICA' : 'EMERGENCIA_HMI';\n} else if (modo === 1) {\n    encender = manualOn && (tel.temp_agua_c < consigna);\n    motivo = manualOn ? (encender ? 'MANUAL_MARCHA' : 'MANUAL_TEMP_OK') : 'MANUAL_PARADO';\n} else {\n    encender = esHoraBarata && (tel.temp_agua_c < consigna);\n    motivo = esHoraBarata ? (encender ? 'AUTO_REE_ON' : 'AUTO_TEMP_OK') : 'AUTO_ESPERA_VALLE';\n}\n\nreturn [\n    { payload: { encender: encender } },\n    { payload: { ...tel, modo_operacion: modo, manual_on: manualOn, paro_hmi: paroHMI, alarma_emergencia: (paroFisico || paroHMI), precio_actual_kwh: infoHora.precio_kwh, es_hora_barata: esHoraBarata, mejores_horas: mejoresHoras, motivo_control: motivo, temp_consigna: consigna } }\n];",
+    "outputs": 2,
+    "x": 450,
+    "y": 240,
+    "wires": [
+      [
+        "mqtt_out_cmd"
+      ],
+      [
+        "mqtt_out_scada"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt_out_cmd",
+    "type": "mqtt out",
+    "z": "tab_ree",
+    "name": "Comando Rele Termo",
+    "topic": "ecotermo/termo01/comando",
+    "qos": "0",
+    "retain": false,
+    "broker": "mqtt_ecotermo",
+    "x": 740,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "mqtt_out_scada",
+    "type": "mqtt out",
+    "z": "tab_ree",
+    "name": "Estado Completo SCADA",
+    "topic": "ecotermo/termo01/scada",
+    "qos": "0",
+    "retain": true,
+    "broker": "mqtt_ecotermo",
+    "x": 750,
+    "y": 280,
+    "wires": []
+  }
+]
