@@ -16,3 +16,7 @@ Sistema domótico de gestión energética para el hogar que optimiza el calentam
    ./start.sh
    ```
 3. Abre el puerto **`1881`** en tu navegador para interactuar con el panel de control del termo.
+
+## Nota al probar la gráfica de precios 24h en tu propio entorno
+* **En GitHub Codespaces:** Asegúrate de marcar los puertos **`1880`** y **`1881`** como **Públicos** en la pestaña *Puertos*. Si el recuadro inferior de la gráfica de barras no carga automáticamente, entra al editor de FUXA (`☰ > Editor`), haz doble clic en el recuadro inferior (`Iframe`) y actualiza la URL con la dirección pública de tu puerto **`1880`** terminada en `/grafica-ree`.
+* **En Docker local (PC):** Cambia la URL de ese mismo `Iframe` a `http://localhost:1880/grafica-ree`.
