@@ -1,0 +1,5 @@
+nodered_data/
+fuxa_data/
+mosquitto/data/
+__pycache__/
+mosquitto/config/passwd

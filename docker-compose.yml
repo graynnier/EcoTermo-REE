@@ -1,0 +1,56 @@
+services:
+  broker_mqtt:
+    image: eclipse-mosquitto:2
+    container_name: ecotermo_mqtt
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+    networks:
+      - ecotermo_net
+    restart: unless-stopped
+
+  nodered:
+    image: nodered/node-red:latest
+    container_name: ecotermo_nodered
+    user: "0:0"
+    ports:
+      - "1880:1880"
+    volumes:
+      - ./nodered_data:/data
+    networks:
+      - ecotermo_net
+    depends_on:
+      - broker_mqtt
+    restart: unless-stopped
+
+  fuxa:
+    image: frangoteam/fuxa:latest
+    container_name: ecotermo_fuxa
+    ports:
+      - "1881:1881"
+    volumes:
+      - ./fuxa_data:/usr/src/app/FUXA/server/_appdata
+    networks:
+      - ecotermo_net
+    depends_on:
+      - broker_mqtt
+    restart: unless-stopped
+
+  termo_simulator:
+    image: python:3.11-alpine
+    container_name: ecotermo_sim
+    volumes:
+      - ./simulator:/app
+    working_dir: /app
+    command: sh -c "pip install --no-cache-dir paho-mqtt && python termo_sim.py"
+    networks:
+      - ecotermo_net
+    depends_on:
+      - broker_mqtt
+    restart: unless-stopped
+
+networks:
+  ecotermo_net:
+    driver: bridge
